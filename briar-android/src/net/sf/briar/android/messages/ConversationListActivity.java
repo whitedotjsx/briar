@@ -37,7 +37,6 @@ import android.content.Intent;
 import android.os.Bundle;
 import android.view.View;
 import android.view.View.OnClickListener;
-import android.widget.ArrayAdapter;
 import android.widget.Button;
 import android.widget.LinearLayout;
 import android.widget.LinearLayout.LayoutParams;
@@ -58,7 +57,7 @@ implements OnClickListener, DatabaseListener {
 	@Inject @DatabaseExecutor private Executor dbExecutor;
 	@Inject private MessageFactory messageFactory;
 
-	private ArrayAdapter<ConversationListItem> adapter = null;
+	private ConversationListAdapter adapter = null;
 
 	@Override
 	public void onCreate(Bundle state) {
@@ -73,6 +72,7 @@ implements OnClickListener, DatabaseListener {
 		// Give me all the width and all the unused height
 		list.setLayoutParams(new LayoutParams(MATCH_PARENT, WRAP_CONTENT, 1f));
 		list.setAdapter(adapter);
+		list.setOnItemClickListener(adapter);
 		layout.addView(list);
 
 		Button composeButton = new Button(this);
@@ -110,16 +110,23 @@ implements OnClickListener, DatabaseListener {
 							LOG.info("Inserting fake contact and messages");
 						// Insert a fake contact
 						ContactId contactId = db.addContact("Carol");
-						// Insert some messages to the contact
+						// Insert some fake messages to and from the contact
 						Message m = messageFactory.createPrivateMessage(null,
-								"First message's subject",
+								"First message's subject is quite long to test"
+								+ " line wrapping and stuff like that",
 								"First message's body".getBytes("UTF-8"));
 						db.addLocalPrivateMessage(m, contactId);
+						db.setReadFlag(m.getId(), true);
 						db.setStarredFlag(m.getId(), true);
-						Thread.sleep(2000);
+						Thread.sleep(1000);
 						m = messageFactory.createPrivateMessage(m.getId(),
-								"Second message's subject",
+								"Second message's subject is short",
 								"Second message's body".getBytes("UTF-8"));
+						db.receiveMessage(contactId, m);
+						Thread.sleep(1000);
+						m = messageFactory.createPrivateMessage(m.getId(),
+								"Third message's subject is also short",
+								"Third message's body".getBytes("UTF-8"));
 						db.addLocalPrivateMessage(m, contactId);
 						db.setReadFlag(m.getId(), true);
 					}
@@ -198,7 +205,7 @@ implements OnClickListener, DatabaseListener {
 				adapter.clear();
 				for(ConversationListItem i : sortHeaders(contacts, headers))
 					adapter.add(i);
-				adapter.sort(ConversationListItem.COMPARATOR);
+				adapter.sort(ConversationComparator.INSTANCE);
 			}
 		});
 	}
