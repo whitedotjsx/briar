@@ -14,15 +14,13 @@ import net.sf.briar.api.messaging.GroupId;
 class GroupListItem {
 
 	private final Group group;
-	private final boolean postable, empty;
+	private final boolean empty;
 	private final String authorName, contentType, subject;
 	private final long timestamp;
 	private final int unread;
 
-	GroupListItem(Group group, boolean postable,
-			Collection<GroupMessageHeader> headers) {
+	GroupListItem(Group group, Collection<GroupMessageHeader> headers) {
 		this.group = group;
-		this.postable = postable;
 		empty = headers.isEmpty();
 		if(empty) {
 			authorName = null;
@@ -53,14 +51,6 @@ class GroupListItem {
 
 	String getGroupName() {
 		return group.getName();
-	}
-
-	boolean isRestricted() {
-		return group.isRestricted();
-	}
-
-	boolean isPostable() {
-		return postable;
 	}
 
 	boolean isEmpty() {

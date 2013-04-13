@@ -12,8 +12,6 @@ import static net.sf.briar.android.widgets.CommonLayoutParams.MATCH_WRAP_1;
 
 import java.util.Collection;
 import java.util.Comparator;
-import java.util.HashSet;
-import java.util.Set;
 import java.util.concurrent.Executor;
 import java.util.logging.Logger;
 
@@ -61,7 +59,6 @@ implements OnClickListener, DatabaseListener, NoGroupsDialog.Listener {
 	// Fields that are accessed from background threads must be volatile
 	@Inject private volatile DatabaseComponent db;
 	@Inject @DatabaseUiExecutor private volatile Executor dbUiExecutor;
-	private volatile boolean restricted = false;
 
 	@Override
 	public void onCreate(Bundle state) {
@@ -70,12 +67,6 @@ implements OnClickListener, DatabaseListener, NoGroupsDialog.Listener {
 		layout.setLayoutParams(MATCH_MATCH);
 		layout.setOrientation(VERTICAL);
 		layout.setGravity(CENTER_HORIZONTAL);
-
-		Intent i = getIntent();
-		restricted = i.getBooleanExtra("net.sf.briar.RESTRICTED", false);
-		String title = i.getStringExtra("net.sf.briar.TITLE");
-		if(title == null) throw new IllegalStateException();
-		setTitle(title);
 
 		adapter = new GroupListAdapter(this);
 		list = new ListView(this);
@@ -95,9 +86,7 @@ implements OnClickListener, DatabaseListener, NoGroupsDialog.Listener {
 
 		newGroupButton = new ImageButton(this);
 		newGroupButton.setBackgroundResource(0);
-		if(restricted)
-			newGroupButton.setImageResource(R.drawable.social_new_blog);
-		else newGroupButton.setImageResource(R.drawable.social_new_chat);
+		newGroupButton.setImageResource(R.drawable.social_new_chat);
 		newGroupButton.setOnClickListener(this);
 		footer.addView(newGroupButton);
 		footer.addView(new HorizontalSpace(this));
@@ -131,33 +120,15 @@ implements OnClickListener, DatabaseListener, NoGroupsDialog.Listener {
 				try {
 					serviceConnection.waitForStartup();
 					long now = System.currentTimeMillis();
-					Collection<Group> subs = db.getSubscriptions();
-					if(restricted) {
-						Set<GroupId> local = new HashSet<GroupId>();
-						for(Group g : db.getLocalGroups()) local.add(g.getId());
-						for(Group g : subs) {
-							if(!g.isRestricted()) continue;
-							boolean postable = local.contains(g.getId());
-							try {
-								Collection<GroupMessageHeader> headers =
-										db.getMessageHeaders(g.getId());
-								displayHeaders(g, postable, headers);
-							} catch(NoSuchSubscriptionException e) {
-								if(LOG.isLoggable(INFO))
-									LOG.info("Subscription removed");
-							}
-						}
-					} else {
-						for(Group g : subs) {
-							if(g.isRestricted()) continue;
-							try {
-								Collection<GroupMessageHeader> headers =
-										db.getMessageHeaders(g.getId());
-								displayHeaders(g, true, headers);
-							} catch(NoSuchSubscriptionException e) {
-								if(LOG.isLoggable(INFO))
-									LOG.info("Subscription removed");
-							}
+					for(Group g : db.getSubscriptions()) {
+						if(g.isRestricted()) continue;
+						try {
+							Collection<GroupMessageHeader> headers =
+									db.getMessageHeaders(g.getId());
+							displayHeaders(g, headers);
+						} catch(NoSuchSubscriptionException e) {
+							if(LOG.isLoggable(INFO))
+								LOG.info("Subscription removed");
 						}
 					}
 					long duration = System.currentTimeMillis() - now;
@@ -183,7 +154,7 @@ implements OnClickListener, DatabaseListener, NoGroupsDialog.Listener {
 		});
 	}
 
-	private void displayHeaders(final Group g, final boolean postable,
+	private void displayHeaders(final Group g,
 			final Collection<GroupMessageHeader> headers) {
 		runOnUiThread(new Runnable() {
 			public void run() {
@@ -191,7 +162,7 @@ implements OnClickListener, DatabaseListener, NoGroupsDialog.Listener {
 				GroupListItem item = findGroup(g.getId());
 				if(item != null) adapter.remove(item);
 				// Add a new item
-				adapter.add(new GroupListItem(g, postable, headers));
+				adapter.add(new GroupListItem(g, headers));
 				adapter.sort(GroupComparator.INSTANCE);
 				adapter.notifyDataSetChanged();
 				selectFirstUnread();
@@ -234,34 +205,22 @@ implements OnClickListener, DatabaseListener, NoGroupsDialog.Listener {
 
 	public void onClick(View view) {
 		if(view == newGroupButton) {
-			if(restricted)
-				startActivity(new Intent(this, CreateBlogActivity.class));
-			else startActivity(new Intent(this, CreateGroupActivity.class));
+			startActivity(new Intent(this, CreateGroupActivity.class));
 		} else if(view == composeButton) {
-			if(countPostableGroups() == 0) {
+			if(adapter.isEmpty()) {
 				NoGroupsDialog dialog = new NoGroupsDialog();
 				dialog.setListener(this);
-				dialog.setRestricted(restricted);
 				dialog.show(getSupportFragmentManager(), "NoGroupsDialog");
-			} else if(restricted) {
-				startActivity(new Intent(this, WriteBlogPostActivity.class));
 			} else {
 				startActivity(new Intent(this, WriteGroupPostActivity.class));
 			}
 		}
 	}
 
-	private int countPostableGroups() {
-		int postable = 0, count = adapter.getCount();
-		for(int i = 0; i < count; i++)
-			if(adapter.getItem(i).isPostable()) postable++;
-		return postable;
-	}
-
 	public void eventOccurred(DatabaseEvent e) {
 		if(e instanceof GroupMessageAddedEvent) {
 			Group g = ((GroupMessageAddedEvent) e).getGroup();
-			if(g.isRestricted() == restricted) {
+			if(!g.isRestricted()) {
 				if(LOG.isLoggable(INFO)) LOG.info("Message added, reloading");
 				loadHeaders(g);
 			}
@@ -270,7 +229,7 @@ implements OnClickListener, DatabaseListener, NoGroupsDialog.Listener {
 			loadHeaders();
 		} else if(e instanceof SubscriptionRemovedEvent) {
 			Group g = ((SubscriptionRemovedEvent) e).getGroup();
-			if(g.isRestricted() == restricted) {
+			if(!g.isRestricted()) {
 				// Reload the group, expecting NoSuchSubscriptionException
 				if(LOG.isLoggable(INFO)) LOG.info("Group removed, reloading");
 				loadHeaders(g);
@@ -284,15 +243,12 @@ implements OnClickListener, DatabaseListener, NoGroupsDialog.Listener {
 				try {
 					serviceConnection.waitForStartup();
 					long now = System.currentTimeMillis();
-					boolean postable;
-					if(restricted) postable = db.getLocalGroups().contains(g);
-					else postable = true;
 					Collection<GroupMessageHeader> headers =
 							db.getMessageHeaders(g.getId());
 					long duration = System.currentTimeMillis() - now;
 					if(LOG.isLoggable(INFO))
 						LOG.info("Partial load took " + duration + " ms");
-					displayHeaders(g, postable, headers);
+					displayHeaders(g, headers);
 				} catch(NoSuchSubscriptionException e) {
 					if(LOG.isLoggable(INFO)) LOG.info("Subscription removed");
 					removeGroup(g.getId());
@@ -320,10 +276,8 @@ implements OnClickListener, DatabaseListener, NoGroupsDialog.Listener {
 		});
 	}
 
-	public void createGroupButtonClicked() {
-		if(restricted)
-			startActivity(new Intent(this, CreateBlogActivity.class));
-		else startActivity(new Intent(this, CreateGroupActivity.class));
+	public void createButtonClicked() {
+		startActivity(new Intent(this, CreateGroupActivity.class));
 	}
 
 	public void cancelButtonClicked() {

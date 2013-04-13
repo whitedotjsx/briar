@@ -101,7 +101,6 @@ implements OnItemClickListener {
 			long id) {
 		GroupListItem item = getItem(position);
 		Intent i = new Intent(getContext(), GroupActivity.class);
-		i.putExtra("net.sf.briar.RESTRICTED", item.isRestricted());
 		i.putExtra("net.sf.briar.GROUP_ID", item.getGroupId().getBytes());
 		i.putExtra("net.sf.briar.GROUP_NAME", item.getGroupName());
 		getContext().startActivity(i);

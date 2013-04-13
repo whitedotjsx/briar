@@ -4,8 +4,8 @@ import static android.view.Gravity.CENTER_HORIZONTAL;
 import static android.widget.LinearLayout.VERTICAL;
 import static java.util.logging.Level.INFO;
 import static java.util.logging.Level.WARNING;
-import static net.sf.briar.android.groups.ReadGroupMessageActivity.RESULT_NEXT;
-import static net.sf.briar.android.groups.ReadGroupMessageActivity.RESULT_PREV;
+import static net.sf.briar.android.groups.ReadGroupPostActivity.RESULT_NEXT;
+import static net.sf.briar.android.groups.ReadGroupPostActivity.RESULT_PREV;
 import static net.sf.briar.android.widgets.CommonLayoutParams.MATCH_MATCH;
 import static net.sf.briar.android.widgets.CommonLayoutParams.MATCH_WRAP_1;
 
@@ -53,7 +53,6 @@ OnClickListener, OnItemClickListener {
 	private final BriarServiceConnection serviceConnection =
 			new BriarServiceConnection();
 
-	private boolean restricted = false;
 	private String groupName = null;
 	private GroupAdapter adapter = null;
 	private ListView list = null;
@@ -68,7 +67,6 @@ OnClickListener, OnItemClickListener {
 		super.onCreate(null);
 
 		Intent i = getIntent();
-		restricted = i.getBooleanExtra("net.sf.briar.RESTRICTED", false);
 		byte[] b = i.getByteArrayExtra("net.sf.briar.GROUP_ID");
 		if(b == null) throw new IllegalStateException();
 		groupId = new GroupId(b);
@@ -210,15 +208,9 @@ OnClickListener, OnItemClickListener {
 	}
 
 	public void onClick(View view) {
-		if(restricted) {
-			Intent i = new Intent(this, WriteBlogPostActivity.class);
-			i.putExtra("net.sf.briar.GROUP_ID", groupId.getBytes());
-			startActivity(i);
-		} else {
-			Intent i = new Intent(this, WriteGroupPostActivity.class);
-			i.putExtra("net.sf.briar.GROUP_ID", groupId.getBytes());
-			startActivity(i);
-		}
+		Intent i = new Intent(this, WriteGroupPostActivity.class);
+		i.putExtra("net.sf.briar.GROUP_ID", groupId.getBytes());
+		startActivity(i);
 	}
 
 	public void onItemClick(AdapterView<?> parent, View view, int position,
@@ -228,8 +220,7 @@ OnClickListener, OnItemClickListener {
 
 	private void displayMessage(int position) {
 		GroupMessageHeader item = adapter.getItem(position);
-		Intent i = new Intent(this, ReadGroupMessageActivity.class);
-		i.putExtra("net.sf.briar.RESTRICTED", restricted);
+		Intent i = new Intent(this, ReadGroupPostActivity.class);
 		i.putExtra("net.sf.briar.GROUP_ID", groupId.getBytes());
 		i.putExtra("net.sf.briar.GROUP_NAME", groupName);
 		i.putExtra("net.sf.briar.MESSAGE_ID", item.getId().getBytes());
