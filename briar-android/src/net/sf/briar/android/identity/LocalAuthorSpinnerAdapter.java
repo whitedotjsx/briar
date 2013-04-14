@@ -38,6 +38,7 @@ implements SpinnerAdapter {
 	}
 
 	public int getCount() {
+		if(list.isEmpty()) return 0;
 		return includeAnonymous ? list.size() + 2 : list.size() + 1;
 	}
 
@@ -78,7 +79,7 @@ implements SpinnerAdapter {
 
 	@Override
 	public boolean isEmpty() {
-		return getCount() == 0;
+		return list.isEmpty();
 	}
 
 	public void sort(Comparator<LocalAuthorItem> comparator) {
