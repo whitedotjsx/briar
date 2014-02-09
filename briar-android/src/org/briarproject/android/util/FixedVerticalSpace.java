@@ -9,7 +9,9 @@ public class FixedVerticalSpace extends View {
 
 	public FixedVerticalSpace(Context ctx) {
 		super(ctx);
-		int pad = LayoutUtils.getPadding(ctx);
-		setLayoutParams(new LayoutParams(WRAP_CONTENT, pad));
+	}
+
+	public void setHeight(int height) {
+		setLayoutParams(new LayoutParams(WRAP_CONTENT, height));
 	}
 }
