@@ -64,6 +64,7 @@
 				android:layout_height="wrap_content"
 				android:textColor="@android:color/tertiary_text_light"
 				android:textSize="@dimen/text_size_tiny"
+				android:visibility="gone"
 				tools:text="My Identity"/>
 
 		</LinearLayout>
