@@ -6,6 +6,8 @@ import org.briarproject.api.introduction.IntroductionRequest;
  * This class is needed and can not be replaced by an ConversationNoticeOutItem,
  * because it carries the optional introduction message
  * to be displayed as a regular private message.
+ *
+ *  This class is not thread-safe
  */
 public class ConversationIntroductionOutItem
 		extends ConversationIntroductionItem
