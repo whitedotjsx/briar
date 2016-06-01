@@ -8,7 +8,8 @@
 
 	<padding
 		android:left="@dimen/unread_bubble_padding_horizontal"
-		android:right="@dimen/unread_bubble_padding_horizontal"/>
+		android:right="@dimen/unread_bubble_padding_horizontal"
+		android:bottom="1px"/>
 
 	<solid
 		android:color="@color/briar_primary"/>
