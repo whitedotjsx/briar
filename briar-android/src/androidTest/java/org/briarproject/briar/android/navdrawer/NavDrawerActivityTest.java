@@ -1,8 +1,6 @@
 package org.briarproject.briar.android.navdrawer;
 
-import android.app.Activity;
 import android.support.test.espresso.contrib.DrawerActions;
-import android.support.test.espresso.intent.rule.IntentsTestRule;
 import android.support.test.runner.AndroidJUnit4;
 import android.view.Gravity;
 
@@ -28,17 +26,12 @@ import static android.support.test.espresso.matcher.ViewMatchers.withText;
 public class NavDrawerActivityTest extends ScreenshotTest {
 
 	@Rule
-	public IntentsTestRule<NavDrawerActivity> activityRule =
-			new IntentsTestRule<>(NavDrawerActivity.class);
+	public CleanAccountTestRule<NavDrawerActivity> testRule =
+			new CleanAccountTestRule<>(NavDrawerActivity.class);
 
 	@Override
 	protected void inject(TestComponent component) {
 		component.inject(this);
-	}
-
-	@Override
-	protected Activity getActivity() {
-		return activityRule.getActivity();
 	}
 
 	@Test
