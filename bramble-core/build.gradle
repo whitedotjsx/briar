@@ -14,14 +14,23 @@ dependencies {
 	api "org.briarproject:onionwrapper-core:$onionwrapper_version"
 
 	implementation "org.bouncycastle:bcprov-jdk15to18:$bouncy_castle_version"
+	// SECURITY: H2 1.4.192 is affected by CVE-2021-42392 / CVE-2022-23221 (RCE),
+	// but those vectors require the H2 web/TCP Console or an attacker-controlled
+	// JDBC URL. Briar starts neither and the URL is hardcoded (see H2Database),
+	// so they are not reachable. We pin 1.4.192 because H2 2.x is not compatible
+	// with Android (relies on Java SE APIs/JDBC surface absent on ART). The
+	// console/server/tools gadget classes are stripped by R8 on Android
+	// (proguard-rules.txt) and excluded from the headless jar (build.gradle).
 	//noinspection GradleDependency
 	implementation 'com.h2database:h2:1.4.192' // The last version that supports Java 1.6
 	implementation 'org.bitlet:weupnp:0.1.4'
-	implementation 'net.i2p.crypto:eddsa:0.2.0'
+	implementation 'net.i2p.crypto:eddsa:0.3.0'
 	implementation 'org.whispersystems:curve25519-java:0.5.0'
 	implementation 'org.briarproject:socks-socket:0.1'
 	implementation "com.squareup.okhttp3:okhttp:$okhttp_version"
-	implementation "com.fasterxml.jackson.core:jackson-databind:$jackson_version"
+	// jackson-databind 2.13.4.2 patches CVE-2022-42003 / CVE-2022-42004.
+	// Only databind has a .2 patch release; core/annotations stay at $jackson_version.
+	implementation 'com.fasterxml.jackson.core:jackson-databind:2.13.4.2'
 
 	annotationProcessor "com.google.dagger:dagger-compiler:$dagger_version"
 

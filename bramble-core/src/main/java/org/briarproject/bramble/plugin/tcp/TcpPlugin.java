@@ -29,6 +29,7 @@ import java.net.NetworkInterface;
 import java.net.ServerSocket;
 import java.net.Socket;
 import java.net.UnknownHostException;
+import java.security.SecureRandom;
 import java.util.ArrayList;
 import java.util.Collection;
 import java.util.List;
@@ -63,6 +64,8 @@ abstract class TcpPlugin implements DuplexPlugin, EventListener {
 
 	private static final Pattern DOTTED_QUAD =
 			Pattern.compile("^\\d{1,3}\\.\\d{1,3}\\.\\d{1,3}\\.\\d{1,3}$");
+
+	private static final SecureRandom secureRandom = new SecureRandom();
 
 	protected final Executor ioExecutor, wakefulIoExecutor, bindExecutor;
 	protected final Backoff backoff;
@@ -332,7 +335,7 @@ abstract class TcpPlugin implements DuplexPlugin, EventListener {
 	}
 
 	int chooseEphemeralPort() {
-		return 32768 + (int) (Math.random() * 32768);
+		return 32768 + secureRandom.nextInt(32768);
 	}
 
 	@Nullable

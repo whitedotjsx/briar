@@ -46,3 +46,13 @@
 
 # H2 database: keep H2 MVStore classes
 -keep class org.h2.mvstore.db.MVTableEngine
+
+# SECURITY: H2 1.4.192 ships the RCE gadget entry points (web/TCP Console,
+# tools, server) for CVE-2021-42392 / CVE-2022-23221. Briar never references
+# them, so R8 strips them as dead code from the APK. Do NOT add a -keep for
+# org.h2.server.** / org.h2.tools.** — they must stay stripped. -dontwarn keeps
+# the build clean if any dangling reference remains after shrinking.
+-dontwarn org.h2.server.**
+-dontwarn org.h2.tools.**
+
+-dontwarn sun.security.x509.X509Key

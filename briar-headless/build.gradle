@@ -48,12 +48,34 @@ dependencies {
 	macos "org.briarproject:lyrebird-macos:$lyrebird_version"
 
 	implementation "org.jetbrains.kotlin:kotlin-stdlib-jdk8:$kotlin_version"
-	implementation 'io.javalin:javalin:3.5.0'
+	// Javalin 3.5.0 pulls Jetty 9.4.20 which has several CVEs (CVE-2021-28165,
+	// CVE-2021-34429, CVE-2022-2048, CVE-2023-4019). Override the whole Jetty
+	// stack to the latest 9.4.x patch release (API-compatible with 9.4.20).
+	implementation('io.javalin:javalin:3.5.0') {
+		exclude group: 'org.eclipse.jetty'
+		exclude group: 'org.eclipse.jetty.websocket'
+	}
+	def jettyVersion = '9.4.56.v20240826'
+	implementation "org.eclipse.jetty:jetty-server:$jettyVersion"
+	implementation "org.eclipse.jetty:jetty-servlet:$jettyVersion"
+	implementation "org.eclipse.jetty:jetty-webapp:$jettyVersion"
+	implementation "org.eclipse.jetty:jetty-client:$jettyVersion"
+	implementation "org.eclipse.jetty:jetty-http:$jettyVersion"
+	implementation "org.eclipse.jetty:jetty-io:$jettyVersion"
+	implementation "org.eclipse.jetty:jetty-security:$jettyVersion"
+	implementation "org.eclipse.jetty:jetty-util:$jettyVersion"
+	implementation "org.eclipse.jetty:jetty-xml:$jettyVersion"
+	implementation "org.eclipse.jetty.websocket:websocket-api:$jettyVersion"
+	implementation "org.eclipse.jetty.websocket:websocket-client:$jettyVersion"
+	implementation "org.eclipse.jetty.websocket:websocket-common:$jettyVersion"
+	implementation "org.eclipse.jetty.websocket:websocket-server:$jettyVersion"
+	implementation "org.eclipse.jetty.websocket:websocket-servlet:$jettyVersion"
 	implementation 'org.slf4j:slf4j-simple:1.7.30'
 	implementation 'com.github.ajalt:clikt:2.2.0'
 	implementation "org.bouncycastle:bcprov-jdk15to18:$bouncy_castle_version"
 	implementation "com.squareup.okhttp3:okhttp:$okhttp_version"
-	implementation "com.fasterxml.jackson.core:jackson-databind:$jackson_version"
+	// See bramble-core: only jackson-databind has a 2.13.4.2 security patch.
+	implementation 'com.fasterxml.jackson.core:jackson-databind:2.13.4.2'
 	implementation "org.briarproject:onionwrapper-java:$onionwrapper_version"
 
 	kapt "com.google.dagger:dagger-compiler:$dagger_version"
@@ -114,6 +136,12 @@ void jarFactory(Jar jarTask, os, architecture, configuration) {
 				}
 			}
 			exclude 'META-INF/*.SF', 'META-INF/*.DSA', 'META-INF/*.RSA'
+			// SECURITY: strip H2's unused web/TCP Console, server and tools
+			// packages (the RCE gadget entry points for CVE-2021-42392 /
+			// CVE-2022-23221). Briar only uses org.h2.Driver + the core engine,
+			// so removing these from the fat jar is safe defense-in-depth.
+			exclude 'org/h2/server/**'
+			exclude 'org/h2/tools/**'
 		}
 	jarTask.with jar
 	jarTask.doLast {

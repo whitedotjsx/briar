@@ -31,7 +31,7 @@ buildscript {
 		jackson_version = "2.13.4"
 		tor_version = "0.4.8.22"
 		lyrebird_version = "0.6.2"
-		jsoup_version = '1.15.3'
+		jsoup_version = '1.15.4'
 		bouncy_castle_version = '1.82'
 		junit_version = "4.13.2"
 		jmock_version = '2.12.0'

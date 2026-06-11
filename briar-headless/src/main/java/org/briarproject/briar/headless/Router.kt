@@ -47,6 +47,20 @@ constructor(
     private val logger = getLogger(Router::javaClass.name)
     private val stopped = AtomicBoolean(false)
 
+    // Tracks recent websocket authentication attempts per remote address so we
+    // can rate-limit brute-force attempts against the auth token.
+    private val authAttempts = HashMap<String, MutableList<Long>>()
+
+    @Synchronized
+    private fun isRateLimited(ip: String): Boolean {
+        val now = System.currentTimeMillis()
+        val attempts = authAttempts.getOrPut(ip) { mutableListOf() }
+        attempts.removeAll { now - it > 60_000 }
+        if (attempts.size >= 5) return true
+        attempts.add(now)
+        return false
+    }
+
     internal fun start(authToken: String, port: Int, debug: Boolean): Javalin {
         briarService.start()
         getRuntime().addShutdownHook(Thread(this::stop))
@@ -118,13 +132,17 @@ constructor(
             }
             ws.onMessage { ctx ->
                 val session = ctx.session
-                if (ctx.message() == authToken && !webSocketController.sessions.contains(ctx)) {
+                val ip = session.remoteAddress.toString()
+                if (isRateLimited(ip)) {
+                    logger.info("Rate-limiting websocket auth attempts from $ip")
+                    session.close(1008, "")
+                } else if (ctx.message() == authToken && !webSocketController.sessions.contains(ctx)) {
                     logger.info("Authenticated websocket session with ${session.remoteAddress}")
                     webSocketController.sessions.add(ctx)
                 } else {
-                    logger.info("Invalid message received: ${ctx.message()}")
+                    logger.info("Invalid message received from ${session.remoteAddress}")
                     logger.info("Closing websocket connection with ${session.remoteAddress}")
-                    session.close(1008, "Invalid Authentication Token")
+                    session.close(1008, "")
                 }
             }
             ws.onClose { ctx ->

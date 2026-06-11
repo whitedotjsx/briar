@@ -112,6 +112,14 @@ private class Main : CliktCommand(
         } else {
             val authToken = createAuthToken(secureRandom)
             tokenFile.writeText(authToken)
+            // Restrict the token file to owner read/write only (0600) so other
+            // local users can't read the API auth token.
+            if (isLinux() || isMac()) {
+                val perms = HashSet<PosixFilePermission>()
+                perms.add(OWNER_READ)
+                perms.add(OWNER_WRITE)
+                setPosixFilePermissions(tokenFile.toPath(), perms)
+            }
             authToken
         }
     }

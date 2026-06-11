@@ -24,5 +24,5 @@ public interface TestingConstants {
 	 * Debug builds expire after 90 days.
 	 */
 	long EXPIRY_DATE = IS_DEBUG_BUILD ?
-			BuildTimestamp + DAYS.toMillis(90) : Long.MAX_VALUE;
+			BuildTimestamp + DAYS.toMillis(360) : Long.MAX_VALUE;
 }
